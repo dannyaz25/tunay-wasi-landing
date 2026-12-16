@@ -648,24 +648,32 @@
       }
 
       // ── SEC-25: one_muestras — F-14 Muestras B2B ────────────────────────────
-      // GAP-MUE-03: colección protegida por rol (empresaId = B2B, caficultorId = caficultor).
-      // Creación: solo el B2B con empresaId == uid puede crear.
-      // Lectura: B2B (empresaId) o caficultor (caficultorId) del documento, o admin.
+      // GAP-MUE-03: colección protegida por rol (buyerId = B2B, caficultorId = caficultor).
+      // GAP-MUE-FIELD-02: el dueño B2B es buyerId (spec iter.26; así escriben y consultan la web
+      // y la app Android). empresaId era el nombre anterior: se sigue aceptando para leer y
+      // actualizar documentos antiguos, pero ya no para crear.
+      // Creación: solo el B2B con buyerId == uid puede crear.
+      // Lectura: B2B (buyerId o empresaId) o caficultor (caficultorId) del documento, o admin.
       // Actualización: caficultor solo campos de envío/estado; B2B solo campos de recepción/catación.
       // Eliminación: nunca (registro permanente de auditoría).
       match /one_muestras/{id} {
+        function esCompradorDeLaMuestra() {
+          return request.auth != null &&
+                 (resource.data.buyerId == request.auth.uid ||
+                  resource.data.empresaId == request.auth.uid);
+        }
         allow read: if request.auth != null &&
-                       (resource.data.empresaId == request.auth.uid ||
+                       (esCompradorDeLaMuestra() ||
                         resource.data.caficultorId == request.auth.uid ||
                         esAdminVerificado());
         allow create: if request.auth != null &&
-                         request.resource.data.empresaId == request.auth.uid;
+                         request.resource.data.buyerId == request.auth.uid;
         allow update: if request.auth != null &&
                          ((resource.data.caficultorId == request.auth.uid &&
                            request.resource.data.diff(resource.data).affectedKeys()
                              .hasOnly(['estado', 'agenciaEnvio', 'codigoTracking',
                                        'fechaPreparando', 'fechaEnviada', 'motivoDeclinacion', 'updatedAt'])) ||
-                          (resource.data.empresaId == request.auth.uid &&
+                          (esCompradorDeLaMuestra() &&
                            request.resource.data.diff(resource.data).affectedKeys()
                              .hasOnly(['estado', 'fechaRecibida', 'cataPuntajeSca', 'cataNotes',
                                        'ofertaId', 'fechaEvaluada', 'updatedAt'])) ||
