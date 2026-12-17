@@ -13,11 +13,13 @@ export type { FeatureONE, FeaturesONE } from './featuresBase'
 const featuresRef = () => doc(db, 'configurations', 'features')
 
 let actuales: FeaturesONE = { ...FEATURES_POR_DEFECTO }
+let cargadas = false
 const oyentes = new Set<(f: FeaturesONE) => void>()
 let suscrito = false
 
 function publicar(f: FeaturesONE) {
   actuales = f
+  cargadas = true
   oyentes.forEach(o => o(f))
 }
 
@@ -46,6 +48,11 @@ export function suscribirFeatures(oyente: (f: FeaturesONE) => void): () => void 
 /** Último valor conocido (por defecto si aún no cargó). */
 export function featuresActuales(): FeaturesONE {
   return actuales
+}
+
+/** Ya se leyó el documento al menos una vez (antes de eso valen los valores por defecto). */
+export function featuresCargadas(): boolean {
+  return cargadas
 }
 
 /**
