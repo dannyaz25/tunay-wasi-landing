@@ -31,6 +31,7 @@ import {
 import type { PedidoONE, ProductoONE, CaficultorONE, CalificacionCaficultor, UbigeoONE, LogisticaCaficultorONE, AgenciaLogisticaONE, CotizacionONE, PagoCaficultorONE, LogisticaStatusONE, ReclamoONE, EvidenciaONE, NivelEvidencia, UsuarioONE } from '../types'
 import ChatPedido from './ChatPedido'
 import WasiChat from './WasiChat'
+import { useFeatures } from '../features'
 import { type DireccionONE } from './ModalDireccion'
 import NotificacionesCaficultor from './NotificacionesCaficultor'
 import PrecioPergaminoWidget from './PrecioPergaminoWidget'
@@ -305,6 +306,8 @@ interface Props {
 
 const PortalCaficultor: React.FC<Props> = ({ usuarioId: _usuarioId, caficultorId, isDemo = false, tab: tabProp, onTabChange }) => {
   const tab: Tab = tabProp ?? 'productos'
+  // Interruptores de funciones: lo apagado no se muestra (pestañas, botones ni accesos).
+  const features = useFeatures()
   const [caficultor, setCaficultor] = useState<CaficultorONE | null>(null)
   // TRIB-04 / REG: identidad y modalidad tributaria (de one_usuarios.caficultor)
   const [perfilFiscal, setPerfilFiscal] = useState<Pick<NonNullable<UsuarioONE['caficultor']>, 'dni' | 'tipoRegistroCaficultor' | 'ruc' | 'rucCooperativa'> | null>(null)
@@ -999,8 +1002,10 @@ const PortalCaficultor: React.FC<Props> = ({ usuarioId: _usuarioId, caficultorId
       fontSize: 14, fontWeight: active ? 700 : 500, cursor: 'pointer',
       fontFamily: 'Montserrat, sans-serif', whiteSpace: 'nowrap',
     })
+    // Interruptor cotizaciones apagado: sin la pestaña de ofertas (se abre en pedidos activos).
+    const subTabVisible: PedidoSubTab = pedidoSubTab === 'ofertas' && !features.cotizaciones ? 'activos' : pedidoSubTab
     const SUB_TABS: { id: PedidoSubTab; label: string }[] = [
-      { id: 'ofertas',  label: '🤝 Ofertas' },
+      ...(features.cotizaciones ? [{ id: 'ofertas' as const, label: '🤝 Ofertas' }] : []),
       { id: 'activos',  label: '📦 Pedidos activos' },
       { id: 'historial', label: '📋 Historial' },
       { id: 'reclamos', label: '⚠ Reclamos' },
@@ -1009,7 +1014,7 @@ const PortalCaficultor: React.FC<Props> = ({ usuarioId: _usuarioId, caficultorId
       <div>
         <div className="settings-tabs">
           {SUB_TABS.map(s => (
-            <button key={s.id} onClick={() => setPedidoSubTab(s.id)} style={{ ...tabStyle(pedidoSubTab === s.id), flexShrink: 0 }}>
+            <button key={s.id} onClick={() => setPedidoSubTab(s.id)} style={{ ...tabStyle(subTabVisible === s.id), flexShrink: 0 }}>
               {s.label}
               {s.id === 'ofertas' && cotizaciones.filter(c => c.estado === 'ENVIADA' || c.estado === 'RESPONDIDA' || c.estado === 'CONTRAOFERTA').length > 0 && (
                 <span style={{ marginLeft: 6, padding: '1px 6px', borderRadius: 10, background: 'var(--tw-terra)', color: '#fff', fontSize: 10, fontWeight: 700 }}>
@@ -1024,10 +1029,10 @@ const PortalCaficultor: React.FC<Props> = ({ usuarioId: _usuarioId, caficultorId
             </button>
           ))}
         </div>
-        {pedidoSubTab === 'ofertas'   && renderOfertasCaf()}
-        {pedidoSubTab === 'activos'   && renderPedidos()}
-        {pedidoSubTab === 'historial' && renderHistorial()}
-        {pedidoSubTab === 'reclamos'  && renderReclamosCaficultor()}
+        {subTabVisible === 'ofertas'   && renderOfertasCaf()}
+        {subTabVisible === 'activos'   && renderPedidos()}
+        {subTabVisible === 'historial' && renderHistorial()}
+        {subTabVisible === 'reclamos'  && renderReclamosCaficultor()}
       </div>
     )
   }
@@ -3076,14 +3081,18 @@ const PortalCaficultor: React.FC<Props> = ({ usuarioId: _usuarioId, caficultorId
           <span className="caf-ico" style={{ fontSize: 13 }}>📦</span>Pedidos
           {badgeVentas > 0 && <span className="caf-badge-red">{badgeVentas}</span>}
         </a>
+        {features.cotizaciones && (
         <a className={`caf-nav-item${tab === 'pedidos' ? ' active' : ''}`}
           style={{ paddingLeft: 38, fontSize: 11 }} href="/mis-ofertas" onClick={(e) => { e.preventDefault(); navigate('/mis-ofertas') }}>
           <span className="caf-ico" style={{ fontSize: 13 }}>🤝</span>Ofertas B2B
         </a>
+        )}
+        {features.muestras && (
         <a className={`caf-nav-item${tab === 'muestras' ? ' active' : ''}`}
           style={{ paddingLeft: 38, fontSize: 11 }} href="/mis-muestras" onClick={(e) => { e.preventDefault(); navigate('/mis-muestras') }}>
           <span className="caf-ico" style={{ fontSize: 13 }}>🧪</span>Muestras
         </a>
+        )}
 
         {/* MI PERFIL */}
         <div className="caf-nav-section">Mi Perfil</div>
@@ -3157,7 +3166,7 @@ const PortalCaficultor: React.FC<Props> = ({ usuarioId: _usuarioId, caficultorId
           {tab === 'mi_cuenta' && renderPerfil()}
           {tab === 'configuracion' && renderPerfil()}
 
-          {tab === 'muestras' && (
+          {tab === 'muestras' && features.muestras && (
             <div>
               <h2 style={{ fontSize: 18, fontWeight: 700, color: 'var(--tw-text)', marginBottom: 16, fontFamily: 'Montserrat, sans-serif' }}>
                 🧪 Solicitudes de Muestras
@@ -3286,7 +3295,7 @@ const PortalCaficultor: React.FC<Props> = ({ usuarioId: _usuarioId, caficultorId
             />
           )}
 
-          {tab === 'wasi' && (
+          {tab === 'wasi' && features.wasi && (
             <div style={{ height: 'calc(100dvh - 180px)', display: 'flex', flexDirection: 'column' }}>
               <WasiChat rol="seller" nombreUsuario={caficultor?.nombre} />
             </div>
@@ -3381,7 +3390,8 @@ const PortalCaficultor: React.FC<Props> = ({ usuarioId: _usuarioId, caficultorId
                   {p.distritoLocal && <div style={{ fontSize: 11, color: 'var(--tw-text-muted)' }}>📍 {p.distritoLocal}</div>}
                 </div>
 
-                {/* Chat con el negocio */}
+                {/* Chat con el negocio (interruptor chatPedido) */}
+                {features.chatPedido && (
                 <div>
                   <p style={{ margin: '0 0 8px', fontSize: 11, fontWeight: 700, color: 'var(--tw-text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
                     Chat con el negocio
@@ -3396,6 +3406,7 @@ const PortalCaficultor: React.FC<Props> = ({ usuarioId: _usuarioId, caficultorId
                     codigoTracking={miCodigo}
                   />
                 </div>
+                )}
 
                 {/* Código agencia si está en tránsito */}
                 {isAgencia && miCodigo && (

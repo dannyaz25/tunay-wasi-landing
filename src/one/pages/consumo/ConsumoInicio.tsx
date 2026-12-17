@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { navigate } from '@/router'
+import { useFeatures } from '../../features'
 import { ConsumoLayout, useConsumoContext } from './_shared/ConsumoLayout'
 import { fetchProductos } from '../../service'
 import type { ProductoONE } from '../../types'
@@ -71,6 +72,8 @@ const ConsumoInicioContent: React.FC = () => {
   const { usuario, pedidos, carritoCount } = useConsumoContext()
   const nombre    = usuario?.nombre?.split(' ')[0] ?? 'bienvenido'
   const favCount  = (usuario?.consumidor as any)?.favoritosIds?.length ?? 0
+  // Interruptor favoritos
+  const features = useFeatures()
 
   const [productos, setProductos]   = useState<ProductoONE[]>([])
   const [cargando, setCargando]     = useState(true)
@@ -118,7 +121,7 @@ const ConsumoInicioContent: React.FC = () => {
         {[
           { emoji: '📦', label: 'Mis Pedidos', value: pedidos.length.toString(),  sub: 'pedidos realizados',   href: '/consumo/mis-pedidos' },
           { emoji: '🛒', label: 'Mi Carrito',  value: carritoCount.toString(),    sub: carritoCount > 0 ? `${carritoCount} producto${carritoCount !== 1 ? 's' : ''} pendiente${carritoCount !== 1 ? 's' : ''}` : 'carrito vacío', href: '/carrito' },
-          { emoji: '❤️', label: 'Favoritos',   value: favCount > 0 ? favCount.toString() : '—', sub: favCount > 0 ? 'cafés guardados' : 'guarda tus preferidos', href: '/consumo/favoritos' },
+          ...(features.favoritos ? [{ emoji: '❤️', label: 'Favoritos',   value: favCount > 0 ? favCount.toString() : '—', sub: favCount > 0 ? 'cafés guardados' : 'guarda tus preferidos', href: '/consumo/favoritos' }] : []),
         ].map(k => (
           <div
             key={k.label}
