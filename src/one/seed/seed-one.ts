@@ -15,6 +15,7 @@ import { getAuth } from 'firebase-admin/auth'
 import { readFileSync } from 'fs'
 import { resolve, dirname } from 'path'
 import { fileURLToPath } from 'url'
+import { FEATURES_ONE } from '../featuresBase'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
@@ -85,6 +86,25 @@ async function seedColeccion(
   console.log(`✅  ${coleccion}: ${count} documentos cargados`)
 }
 
+// ─── Interruptores (configurations/features) ─────────────────────────────────
+// Para probar todo, el seed enciende todas las funciones. En el emulador se sobrescribe; en QA solo se
+// crea si no existe, para no pisar la configuración que se esté probando allí.
+async function seedFeatures() {
+  const todas = Object.fromEntries(FEATURES_ONE.map(f => [f, true]))
+  const ref = db.collection('configurations').doc('features')
+  if (USE_EMULATOR) {
+    await ref.set(todas)
+    console.log('✅  configurations/features: todas las funciones encendidas')
+    return
+  }
+  try {
+    await ref.create(todas)
+    console.log('✅  configurations/features: creado con todas las funciones encendidas')
+  } catch {
+    console.log('ℹ️  configurations/features ya existe: no se modifica')
+  }
+}
+
 // ─── Main ─────────────────────────────────────────────────────────────────────
 
 // Cuentas para probar el flujo completo en emuladores (nunca en QA ni prod): admin verifica el pago,
@@ -119,6 +139,7 @@ async function main() {
   await seedColeccion('one_usuarios', usuarios, 'uid')
   await seedColeccion('one_pedidos', pedidos, 'id')
   await seedColeccion('one_kits', kits, 'id')
+  await seedFeatures()
   if (USE_EMULATOR) await seedColeccion('one_usuarios', logisticaEmulador, 'uid')
   if (USE_EMULATOR) await crearCuentasEmulador()
 
