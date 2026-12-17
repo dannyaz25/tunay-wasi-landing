@@ -1,0 +1,10 @@
+{
+  "name": "limpieza-datos-prueba",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Borra los datos de prueba de un proyecto Firebase antes del lanzamiento. Por defecto solo muestra qué borraría.",
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}
