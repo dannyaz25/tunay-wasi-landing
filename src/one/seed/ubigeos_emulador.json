@@ -1,0 +1,124 @@
+[
+  {
+    "id": "080901",
+    "departamento": "Cusco",
+    "provincia": "La Convención",
+    "distrito": "Santa Ana",
+    "agencias": [
+      {
+        "id": "olva",
+        "nombre": "Olva Courier",
+        "direccion": "Av. Principal 234",
+        "horario": "Lun–Sáb 8am–6pm"
+      },
+      {
+        "id": "grt",
+        "nombre": "GRT Express",
+        "direccion": "Jr. Bolívar 89",
+        "horario": "Lun–Dom 7am–8pm"
+      }
+    ]
+  },
+  {
+    "id": "080902",
+    "departamento": "Cusco",
+    "provincia": "La Convención",
+    "distrito": "Echarate",
+    "agencias": [
+      {
+        "id": "olva",
+        "nombre": "Olva Courier",
+        "direccion": "Plaza de Armas 12",
+        "horario": "Lun–Sáb 8am–5pm"
+      }
+    ]
+  },
+  {
+    "id": "060904",
+    "departamento": "Cajamarca",
+    "provincia": "San Ignacio",
+    "distrito": "La Coipa",
+    "agencias": [
+      {
+        "id": "shalom",
+        "nombre": "Shalom",
+        "direccion": "Jr. Comercio 145",
+        "horario": "Lun–Sáb 8am–6pm"
+      },
+      {
+        "id": "olva",
+        "nombre": "Olva Courier",
+        "direccion": "Av. San Ignacio 320",
+        "horario": "Lun–Sáb 8am–6pm"
+      }
+    ]
+  },
+  {
+    "id": "060801",
+    "departamento": "Cajamarca",
+    "provincia": "Jaén",
+    "distrito": "Jaén",
+    "agencias": [
+      {
+        "id": "olva",
+        "nombre": "Olva Courier",
+        "direccion": "Av. Mesones Muro 220",
+        "horario": "Lun–Sáb 8am–6pm"
+      },
+      {
+        "id": "shalom",
+        "nombre": "Shalom",
+        "direccion": "Jr. Bolognesi 110",
+        "horario": "Lun–Sáb 8am–7pm"
+      }
+    ]
+  },
+  {
+    "id": "010601",
+    "departamento": "Amazonas",
+    "provincia": "Rodríguez de Mendoza",
+    "distrito": "San Nicolás",
+    "agencias": [
+      {
+        "id": "olva",
+        "nombre": "Olva Courier",
+        "direccion": "Jr. Toribio Rodríguez 58",
+        "horario": "Lun–Sáb 8am–5pm"
+      }
+    ]
+  },
+  {
+    "id": "120303",
+    "departamento": "Junín",
+    "provincia": "Chanchamayo",
+    "distrito": "Pichanaqui",
+    "agencias": [
+      {
+        "id": "shalom",
+        "nombre": "Shalom",
+        "direccion": "Av. Marginal 410",
+        "horario": "Lun–Sáb 8am–7pm"
+      },
+      {
+        "id": "marvisur",
+        "nombre": "Marvisur",
+        "direccion": "Jr. Lima 77",
+        "horario": "Lun–Dom 7am–8pm"
+      }
+    ]
+  },
+  {
+    "id": "211207",
+    "departamento": "Puno",
+    "provincia": "Sandia",
+    "distrito": "San Juan del Oro",
+    "agencias": [
+      {
+        "id": "olva",
+        "nombre": "Olva Courier",
+        "direccion": "Av. Huancarani 15",
+        "horario": "Lun–Sáb 8am–5pm"
+      }
+    ]
+  }
+]

@@ -14,7 +14,8 @@ export function useCaficultorContext(): CaficultorContextValue {
 
 // ─── Contexto drawer ─────────────────────────────────────────────────────────
 interface DrawerCtx {
-  openDrawer: (content: React.ReactNode, title: string, subtitle?: string) => void
+  /** ancho en px del panel (380 por defecto); en pantallas angostas nunca pasa del ancho de la ventana */
+  openDrawer: (content: React.ReactNode, title: string, subtitle?: string, ancho?: number) => void
   closeDrawer: () => void
 }
 const DrawerContext = createContext<DrawerCtx>({ openDrawer: () => {}, closeDrawer: () => {} })
@@ -54,9 +55,11 @@ export const CafLayout: React.FC<CafLayoutProps> = ({ caficultorId, isDemo = fal
   const [drawerTitle, setDrawerTitle] = useState('')
   const [drawerSub, setDrawerSub] = useState('')
   const [drawerContent, setDrawerContent] = useState<React.ReactNode>(null)
+  const [drawerAncho, setDrawerAncho] = useState(380)
 
-  const openDrawer = useCallback((content: React.ReactNode, title: string, subtitle = '') => {
+  const openDrawer = useCallback((content: React.ReactNode, title: string, subtitle = '', ancho = 380) => {
     setDrawerContent(content)
+    setDrawerAncho(ancho)
     setDrawerTitle(title)
     setDrawerSub(subtitle)
     setDrawerOpen(true)
@@ -99,7 +102,7 @@ export const CafLayout: React.FC<CafLayoutProps> = ({ caficultorId, isDemo = fal
 
           {/* Drawer derecho */}
           <div style={{
-            width: drawerOpen ? 380 : 0,
+            width: drawerOpen ? `min(${drawerAncho}px, 100vw)` : 0,
             overflow: 'hidden',
             borderLeft: drawerOpen ? '1px solid var(--tw-border)' : '1px solid transparent',
             background: 'var(--tw-card)',
@@ -111,7 +114,7 @@ export const CafLayout: React.FC<CafLayoutProps> = ({ caficultorId, isDemo = fal
             position: 'sticky',
             top: 0,
           }}>
-            <div style={{ width: 380, display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
+            <div style={{ width: `min(${drawerAncho}px, 100vw)`, display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
               {/* Head */}
               <div style={{ display: 'flex', alignItems: 'center', padding: '16px 20px', borderBottom: '1px solid var(--tw-border)', flexShrink: 0 }}>
                 <div style={{ flex: 1 }}>

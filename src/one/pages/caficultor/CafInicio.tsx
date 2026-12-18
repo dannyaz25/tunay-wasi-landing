@@ -8,6 +8,8 @@ import { doc, updateDoc, serverTimestamp, onSnapshot } from 'firebase/firestore'
 import { NavIcon } from '@/shared/NavIcon'
 import { KYC_CONSENTIMIENTO_TEXTO, registroConsentimientoKyc } from '../../kycConsentimiento'
 import { HabilitarTostadoDrawer, ctaHabilitarTostado } from './_shared/HabilitarTostadoDrawer'
+import { FincaForm } from './_shared/FincaForm'
+import TabEnvio from './CafConfigEnvio'
 
 // ─── Estilos comunes para formularios del drawer ──────────────────────────────
 const dFi: React.CSSProperties = {
@@ -361,8 +363,8 @@ const InicioRevision: React.FC = () => {
       </div>
 
       {chkItem('🪪', 'Validar mi identidad', pasos.identidad ? 'Fotos enviadas · el equipo las revisa' : 'Foto de DNI (anverso + reverso) y selfie con DNI', () => openDrawer(<DrawerIdentidad onDone={closeDrawer} caficultorId={caficultorId} />, '🪪 Validar identidad', 'Paso 2 de 3'), 'Subir fotos →', true, pasos.identidad ? 'En revisión' : undefined)}
-      {chkItem('🌾', 'Datos de mi finca', 'Región, distrito, altitud e historia · Obligatorio para publicar', () => navigate('/mi-finca'), 'Registrar →', true, pasos.finca ? '✓ Listo' : undefined)}
-      {chkItem('🚚', 'Configurar envíos', 'Agencia(s) de salida, cobertura y tarifas · Obligatorio para despachar', () => navigate('/mi-configuracion?tab=envio'), 'Configurar →', false, pasos.envios ? '✓ Listo' : undefined)}
+      {chkItem('🌾', 'Datos de mi finca', 'Región, distrito, altitud e historia · Obligatorio para publicar', () => openDrawer(<FincaForm onSaved={closeDrawer} />, '🌾 Datos de mi finca', 'Obligatorio para publicar'), 'Registrar →', true, pasos.finca ? '✓ Listo' : undefined)}
+      {chkItem('🚚', 'Configurar envíos', 'Agencia(s) de salida, cobertura y tarifas · Obligatorio para despachar', () => openDrawer(<TabEnvio compacto onSaved={closeDrawer} />, '🚚 Configurar envíos', 'Origen · Agencias · Modalidades', 560), 'Configurar →', false, pasos.envios ? '✓ Listo' : undefined)}
       <PasoTostado />
 
       {/* Mientras esperas */}
