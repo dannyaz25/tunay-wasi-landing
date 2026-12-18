@@ -1379,16 +1379,24 @@ export async function registrarEmpresaB2B(uid: string, empresa: EmpresaB2B): Pro
   })
 }
 
+/**
+ * Paso "Datos de empresa" del onboarding B2B (NegocioInicio). Va con updateDoc y no con setDoc:
+ * setDoc toma 'empresa.ruc' como un campo de primer nivel con un punto en el nombre, así que
+ * empresa.ruc nunca se llenaba y el paso no se marcaba como listo.
+ * No pisa lo que ya existe en empresa: estadoAprobacion solo se pone si aún no hay (las reglas
+ * no dejan al dueño cambiarlo) y las direcciones solo se inician vacías si faltan.
+ */
 export async function guardarEmpresaB2B(uid: string, ruc: string, razonSocial: string): Promise<void> {
-  const ahora = new Date().toISOString()
-  await setDoc(doc(db, ONE_COLLECTIONS.USUARIOS, uid), {
+  const ref = doc(db, ONE_COLLECTIONS.USUARIOS, uid)
+  const actual = (await getDoc(ref)).data()?.empresa as Partial<EmpresaB2B> | undefined
+  await updateDoc(ref, {
     'empresa.ruc': ruc,
     'empresa.razonSocial': razonSocial,
-    'empresa.estadoAprobacion': 'PENDING_APPROVAL',
-    'empresa.solicitudAt': ahora,
-    'empresa.dirFiscal': '',
-    'empresa.dirEnvio': '',
-  }, { merge: true })
+    'empresa.solicitudAt': new Date().toISOString(),
+    ...(actual?.estadoAprobacion ? {} : { 'empresa.estadoAprobacion': 'PENDING_APPROVAL' }),
+    ...(actual?.dirFiscal === undefined ? { 'empresa.dirFiscal': '' } : {}),
+    ...(actual?.dirEnvio === undefined ? { 'empresa.dirEnvio': '' } : {}),
+  })
 }
 
 /**
