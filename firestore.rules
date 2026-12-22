@@ -9,6 +9,17 @@
                 request.auth.token.email == 'tunaywasi@gmail.com');
       }
 
+      // ── Interruptores de funciones (configurations/features) ──
+      // Un booleano por función. Sin documento, sin el campo o con un valor que no es booleano vale
+      // el valor por defecto, igual que en Android (core/data/firebase/Features.kt).
+      function featureOn(f, porDefecto) {
+        let ruta = /databases/$(database)/documents/configurations/features;
+        return exists(ruta) ? featureValor(get(ruta).data.get(f, porDefecto), porDefecto) : porDefecto;
+      }
+      function featureValor(v, porDefecto) {
+        return v is bool ? v : porDefecto;
+      }
+
       match /productos/{id} {
         allow read: if true;
         allow update: if request.auth != null
@@ -410,9 +421,18 @@
         }
         // Montos: subtotal = suma de líneas, envío acotado (B2B = 0, flete se cotiza aparte), seguro de config,
         // total = subtotal + envío + seguro.
+        // Interruptor seguroCarga (configurations/features, por defecto apagado, igual que en Android):
+        // apagado, un pedido B2B desde el umbral puede ir sin seguro (la app no lo cobra) o con el seguro
+        // exacto (la web aún lo cobra siempre). Encendido, el seguro exacto es obligatorio.
         function totalesCoherentes(esB2b) {
+          return totalesConSeguro(esB2b, seguroDelPedido(seguroEsperado(request.resource.data.subtotalCents, esB2b)));
+        }
+        function seguroDelPedido(esperado) {
+          return esperado > 0 && request.resource.data.get('seguroCargaCents', 0) == 0 &&
+                 !featureOn('seguroCarga', false) ? 0 : esperado;
+        }
+        function totalesConSeguro(esB2b, seguro) {
           let d = request.resource.data;
-          let seguro = seguroEsperado(d.subtotalCents, esB2b);
           return d.subtotalCents is int && d.subtotalCents == sumaLineas(d.items.size()) &&
                  d.deliveryCents is int && d.deliveryCents >= 0 &&
                  d.deliveryCents <= (esB2b ? 0 : maxDeliveryCents()) &&
