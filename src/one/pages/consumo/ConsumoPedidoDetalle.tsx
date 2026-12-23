@@ -19,6 +19,7 @@ import {
 import { demoConfirmarRecepcion, demoSubirVoucher, demoSubirVoucherGrupo } from '../../demoService'
 import { ONE_CONFIG } from '../../config'
 import ChatPedido from '../../components/ChatPedido'
+import { useFeatures } from '../../features'
 import type { AgenciaONE, ItemPedidoONE, PedidoONE, TipoReclamo } from '../../types'
 
 const TIPOS_RECLAMO: { id: TipoReclamo; label: string }[] = [
@@ -60,6 +61,8 @@ const ConsumoPedidoDetalle: React.FC<{ pedidoId: string }> = ({ pedidoId }) => {
   const p = pedidos.find(x => x.id === pedidoId)
 
   const [pidiendoConfirmacion, setPidiendoConfirmacion] = useState(false)
+  // Interruptor chatPedido: sin chat del pedido
+  const { chatPedido } = useFeatures()
   const [confirmando, setConfirmando] = useState(false)
   const [subiendoVoucher, setSubiendoVoucher] = useState(false)
   const voucherRef = useRef<HTMLInputElement>(null)
@@ -512,8 +515,8 @@ const ConsumoPedidoDetalle: React.FC<{ pedidoId: string }> = ({ pedidoId }) => {
               : Object.values(pedido.envioDetalle ?? {}).some(e => !e.gratis) ? 'A coordinar con el productor' : 'Gratis'} last />
           </div>
 
-          {/* Mensajes */}
-          {!pedido.cancelado && (
+          {/* Mensajes (interruptor chatPedido) */}
+          {chatPedido && !pedido.cancelado && (
             <div className="twp-det">
               <div className="twp-sec">💬 Mensajes</div>
               {porCaf.map(g => (

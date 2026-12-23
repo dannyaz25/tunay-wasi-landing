@@ -26,6 +26,7 @@ import {
 } from 'firebase/firestore'
 import { db, auth } from '../shared/firebase'
 import { ONE_COLLECTIONS, ONE_CONFIG, CAMPOS_LOGISTICA_PUBLICA, calcularComision, calcularPrecioFinal, calcularSeguroCarga } from './config'
+import { leerFeatures } from './features'
 import type {
   CaficultorONE,
   ProductoONE,
@@ -264,7 +265,9 @@ export async function createPedido(input: CreatePedidoInput): Promise<string> {
   const subtotalCents = items.reduce((acc, item) => acc + item.subtotalCents, 0)
   const deliveryCents = input.deliveryCentsOverride ?? ONE_CONFIG.DELIVERY_CENTS
   // Seguro de carga: solo B2B y desde el umbral de config (SEG-02/03). Nunca al consumidor.
-  const seguroCargaCents = calcularSeguroCarga(subtotalCents, input.rolComprador === 'buyer_b2b')
+  // Con el interruptor seguroCarga apagado ningún pedido nuevo lo lleva (las reglas lo exigen igual).
+  const { seguroCarga: seguroActivo } = await leerFeatures()
+  const seguroCargaCents = calcularSeguroCarga(subtotalCents, input.rolComprador === 'buyer_b2b' && seguroActivo)
   const totalCents = subtotalCents + deliveryCents + seguroCargaCents
 
   // Construir pedido omitiendo campos undefined
@@ -623,7 +626,9 @@ export async function revisarMontosPedido(pedido: PedidoONE): Promise<string[]> 
   if (ids.length !== cafs.length || !cafs.every(c => ids.includes(c))) dif.push('Los caficultores del pedido no calzan con sus productos')
   const subtotal = items.reduce((a, it) => a + it.subtotalCents, 0)
   if (subtotal !== pedido.subtotalCents) dif.push(`Subtotal ${soles(pedido.subtotalCents)} y la suma de productos da ${soles(subtotal)}`)
-  const seguro = calcularSeguroCarga(subtotal, pedido.rolComprador === 'buyer_b2b')
+  // Si el pedido nació sin seguro (interruptor seguroCarga apagado), no se espera seguro: las reglas
+  // ya exigieron al crearlo el seguro que correspondía según el interruptor de ese momento.
+  const seguro = pedido.seguroCarga ? calcularSeguroCarga(subtotal, pedido.rolComprador === 'buyer_b2b') : 0
   if ((pedido.seguroCargaCents ?? 0) !== seguro) dif.push(`Seguro de carga ${soles(pedido.seguroCargaCents ?? 0)} y debería ser ${soles(seguro)}`)
   // Envío (SHP-03): el costo de cada caficultor contra su configuración de hoy.
   dif.push(...await revisarEnvioPedido(pedido, cafs, soles))
@@ -1682,8 +1687,10 @@ export async function createPedidoFromCotizacion(cotizacionId: string): Promise<
   const kgSolicitados = ultimaRonda.kgSolicitados
   const precioKgCents = ultimaRonda.precioOfertadoCents
   const subtotalCents = Math.round(precioKgCents * kgSolicitados)
-  // Pedido B2B: lleva seguro de carga desde el umbral, igual que en el checkout (SEG-02/03).
-  const seguroCargaCents = calcularSeguroCarga(subtotalCents, true)
+  // Pedido B2B: lleva seguro de carga desde el umbral, igual que en el checkout (SEG-02/03),
+  // solo si el interruptor seguroCarga está encendido.
+  const { seguroCarga: seguroActivo } = await leerFeatures()
+  const seguroCargaCents = calcularSeguroCarga(subtotalCents, seguroActivo)
   const totalCents = subtotalCents + seguroCargaCents
 
   const pedidoId = generarIdPedido()

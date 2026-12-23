@@ -18,6 +18,7 @@ import type { ItemCarrito } from '../../AppONE'
 import { initCulqiEmbebido, destroyCulqiEmbebido, setCulqiTokenHandler, pagarPedidoConCulqi, CULQI_CONFIGURADO } from '@/features/checkout/adapters/culqiAdapter'
 import type { CulqiTokenHandler } from '@/features/checkout/adapters/culqiAdapter'
 import { CHECKOUT_STATE_KEY, limpiarCheckoutState } from '../checkoutEstado'
+import { useFeatures, featuresCargadas } from '../features'
 
 // ─── Pasos ────────────────────────────────────────────────────────────────────
 const PASO_CARRITO = 1
@@ -255,6 +256,8 @@ const ResumenCard: React.FC<{
   const kgPorCaficultor = kgPorCaficultorDe(items)
 
   const esPaso1 = paso === PASO_CARRITO || paso === undefined
+  // Interruptor seguroCarga: apagado, el pedido nuevo no lleva seguro y no se muestra.
+  const { seguroCarga: seguroActivo } = useFeatures()
 
   return (
     <div style={{ background: 'var(--tw-card)', border: '1px solid var(--tw-border)', borderRadius: 14, padding: 16 }}>
@@ -358,7 +361,7 @@ const ResumenCard: React.FC<{
       })()}
 
       {/* Seguro de carga B2B obligatorio desde el umbral (SEG-03). Nunca en B2C. */}
-      {esB2b && calcularSeguroCarga(subtotalBase, true) > 0 && (
+      {esB2b && seguroActivo && calcularSeguroCarga(subtotalBase, true) > 0 && (
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'var(--tw-text-muted)', marginBottom: 6, fontFamily: 'Montserrat, sans-serif' }}>
           <span title="Cubre daño o pérdida en ruta. El productor declara el valor en la agencia; si su agencia no ofrece valor declarado, se te devuelve.">🛡️ Seguro de carga ({ONE_CONFIG.SEGURO_CARGA_PCT}%)</span>
           <span>{formatCents(calcularSeguroCarga(subtotalBase, true))}</span>
@@ -823,6 +826,9 @@ const PasoPago: React.FC<{
   // El documento no se guarda en el perfil: el formulario empieza abierto (nombre ya llenado)
   // para que el comprador escriba su DNI; antes se colapsaba con el documento vacío y no podía pagar.
   const [identGuardado, setIdentGuardado] = useState(false)
+  // Pago con tarjeta (Culqi): solo con Culqi configurado y el interruptor pagoTarjeta encendido.
+  const { pagoTarjeta } = useFeatures()
+  const tarjetaDisponible = CULQI_CONFIGURADO && pagoTarjeta
 
   const [rucLocal, setRucLocal] = useState(rucEmpresa ?? '')
   const [razonLocal, setRazonLocal] = useState(razonSocialEmpresa ?? '')
@@ -1106,7 +1112,7 @@ const PasoPago: React.FC<{
         <div style={{ background: 'var(--tw-card)', border: '1px solid var(--tw-border)', borderRadius: 12, padding: '14px 16px', marginBottom: 12, overflow: 'visible' }}>
           <div style={{ fontSize: 9, fontWeight: 700, color: 'var(--tw-text-muted)', textTransform: 'uppercase', letterSpacing: '.08em', marginBottom: 10, fontFamily: 'Montserrat, sans-serif' }}>💳 Método de pago</div>
           {methodRow('transferencia', '🏦', 'Transferencia bancaria', 'BCP / Interbank · hasta 24h para confirmar', '')}
-          {CULQI_CONFIGURADO && methodRow('culqi', '💳', 'Tarjeta / Yape / Billeteras', 'Visa · Mastercard · AmEx · Yape · procesado por Culqi', 'Instantáneo')}
+          {tarjetaDisponible && methodRow('culqi', '💳', 'Tarjeta / Yape / Billeteras', 'Visa · Mastercard · AmEx · Yape · procesado por Culqi', 'Instantáneo')}
           {pagoMetodo === 'culqi' && <div id="culqi-container" style={{ marginTop: 8, marginLeft: -16, marginRight: -16, minHeight: 800, height: 'auto', width: 'calc(100% + 32px)', overflow: 'visible' }} />}
           {pagoMetodo === 'transferencia' && (
             <div style={{ background: 'rgba(100,140,220,.06)', border: '1px solid rgba(100,140,220,.2)', borderRadius: 10, padding: '11px 13px', marginTop: 5 }}>
@@ -1273,7 +1279,7 @@ const PasoPago: React.FC<{
         {([
           { id: 'transferencia' as const, ico: '🏦', nombre: 'Transferencia bancaria', sub: 'BCP / Interbank' },
           { id: 'culqi' as const, ico: '💳', nombre: 'Tarjeta / Yape / Billeteras', sub: 'Visa · Mastercard · AmEx · Yape' },
-        ]).filter(m => m.id !== 'culqi' || CULQI_CONFIGURADO).map(m => (
+        ]).filter(m => m.id !== 'culqi' || tarjetaDisponible).map(m => (
           <div key={m.id} onClick={() => onMetodoChange(m.id)} style={{
             display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 10,
             border: `1px solid ${pagoMetodo === m.id ? 'var(--tw-terra)' : 'var(--tw-border)'}`,
@@ -1485,7 +1491,7 @@ const PasoPago: React.FC<{
         {([
           { id: 'transferencia' as const, ico: '🏦', nombre: 'Transferencia bancaria', sub: 'BCP / Interbank · hasta 24h para confirmar', tag: '' },
           { id: 'culqi' as const, ico: '💳', nombre: 'Tarjeta / Yape / Billeteras', sub: 'Visa · Mastercard · AmEx · Yape · procesado por Culqi', tag: 'Instantáneo' },
-        ]).filter(m => m.id !== 'culqi' || CULQI_CONFIGURADO).map(m => (
+        ]).filter(m => m.id !== 'culqi' || tarjetaDisponible).map(m => (
           <div key={m.id} onClick={() => onMetodoChange(m.id)} style={{
             display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 10,
             border: `1px solid ${pagoMetodo === m.id ? 'var(--tw-terra)' : 'var(--tw-border)'}`,
@@ -1668,9 +1674,19 @@ const CheckoutONEv2: React.FC<Props> = ({
     }).catch(() => { /* fallback sin logística del vendedor */ })
   }, [items, isDemo])
 
+  const features = useFeatures()
+  // Interruptor pagoTarjeta apagado: un checkout guardado con tarjeta vuelve a transferencia
+  // (solo después de leer el interruptor, para no cambiarlo con el valor por defecto).
+  useEffect(() => {
+    if (!features.pagoTarjeta && featuresCargadas() && estado.pagoMetodo === 'culqi') {
+      setEstado(s => ({ ...s, pagoMetodo: 'transferencia' }))
+    }
+  }, [features, estado.pagoMetodo, setEstado])
+
   const productosCents = lineas.reduce((s, l) => s + calcularPrecioFinal(l.producto.precioBaseKgCents, l.formato) * l.qty, 0)
-  // Seguro de carga solo B2B desde el umbral (SEG-03); createPedido lo vuelve a calcular con la misma función.
-  const seguroCargaCents = calcularSeguroCarga(productosCents, esB2b)
+  // Seguro de carga solo B2B desde el umbral (SEG-03) y con el interruptor seguroCarga encendido;
+  // createPedido lo vuelve a calcular con la misma función.
+  const seguroCargaCents = calcularSeguroCarga(productosCents, esB2b && features.seguroCarga)
   // Envío por caficultor según su configuración (SHP-03). B2B: flete se cotiza aparte (no se cobra aquí).
   const kgPorCaf = kgPorCaficultorDe(lineas)
   const envioPorCaficultor: Record<string, EnvioCalculado> = {}

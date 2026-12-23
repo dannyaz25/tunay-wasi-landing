@@ -42,6 +42,7 @@ import type { PedidoONE, UsuarioONE, FormatoONE, CotizacionONE, ReclamoONE, Tipo
 import CatalogoPublicoV2 from './CatalogoPublicoV2'
 import ChatPedido from './ChatPedido'
 import WasiChat from './WasiChat'
+import { useFeatures } from '../features'
 import OrdenExpiradaB2C from './OrdenExpiradaB2C'
 import OrdenExpiradaB2B from './OrdenExpiradaB2B'
 import NotificacionesNegocio from './NotificacionesNegocio'
@@ -577,6 +578,11 @@ const PortalEmprendedor: React.FC<Props> = ({ usuarioId, nombreUsuario, isDemo =
   const tab = tabProp ?? tabInterno
   const setTab = (t: Tab) => { setTabInterno(t); onTabChange?.(t) }
   const [subTab, setSubTab] = useState<SubTab>('pedidos')
+  // Interruptores de funciones: lo apagado no se muestra (pestañas, botones ni accesos).
+  const features = useFeatures()
+  const tabApagada = (tab === 'wasi' && !features.wasi) ||
+    (tab === 'muestras' && !features.muestras) ||
+    (tab === 'favoritos' && !features.favoritos)
   const [pedidos, setPedidos] = useState<PedidoONE[]>([])
   const [usuario, setUsuario] = useState<UsuarioONE | null>(null)
   const [loading, setLoading] = useState(true)
@@ -1024,7 +1030,7 @@ const PortalEmprendedor: React.FC<Props> = ({ usuarioId, nombreUsuario, isDemo =
           {[
             { emoji: '📦', label: 'Mis Pedidos', value: pedidos.length.toString(), sub: 'pedidos realizados' },
             { emoji: '🛒', label: 'Mi Carrito',  value: carritoItems.length.toString(), sub: 'productos en carrito' },
-            { emoji: '❤️', label: 'Favoritos',   value: '—', sub: 'próximamente' },
+            ...(features.favoritos ? [{ emoji: '❤️', label: 'Favoritos',   value: '—', sub: 'próximamente' }] : []),
           ].map(k => (
             <div key={k.label} style={{
               flex: '1 1 140px', background: 'var(--tw-surface)', border: '1px solid var(--tw-border)',
@@ -1166,12 +1172,12 @@ const PortalEmprendedor: React.FC<Props> = ({ usuarioId, nombreUsuario, isDemo =
           isDemo={isDemo}
           embeddedMode={true}
           onSeleccionar={(producto, fmt) => agregarAlCarrito(producto, fmt ?? '1kg')}
-          onSolicitarCotizacion={(producto) => {
+          onSolicitarCotizacion={features.cotizaciones ? (producto) => {
             setModalNuevaCotiz(producto)
             setNuevaCotizForm({ kg: '', precioCents: '', plazo: '', mensaje: '' })
-          }}
+          } : undefined}
           onSolicitarMuestra={
-            usuario?.rol === 'buyer_b2b' && usuario?.empresa?.estadoAprobacion === 'APPROVED'
+            features.muestras && usuario?.rol === 'buyer_b2b' && usuario?.empresa?.estadoAprobacion === 'APPROVED'
               ? handleSolicitarMuestra
               : undefined
           }
@@ -1589,7 +1595,8 @@ const PortalEmprendedor: React.FC<Props> = ({ usuarioId, nombreUsuario, isDemo =
                 {(() => {
                   const tabs: { id: 'pedido' | 'mensajes' | 'resenia'; label: string }[] = [
                     { id: 'pedido', label: '📦 Pedido' },
-                    { id: 'mensajes', label: '💬 Mensajes' },
+                    // Interruptor chatPedido: sin chat del pedido
+                    ...(features.chatPedido ? [{ id: 'mensajes' as const, label: '💬 Mensajes' }] : []),
                     { id: 'resenia', label: '⭐ Reseña' },
                   ]
                   return (
@@ -1607,7 +1614,7 @@ const PortalEmprendedor: React.FC<Props> = ({ usuarioId, nombreUsuario, isDemo =
                 <div style={{ padding: '20px 24px', flex: 1, display: 'flex', flexDirection: 'column', gap: 16 }}>
 
                   {/* TAB: Pedido */}
-                  {detallePedidoTab === 'pedido' && (<>
+                  {(detallePedidoTab === 'pedido' || (detallePedidoTab === 'mensajes' && !features.chatPedido)) && (<>
                     {/* Stepper */}
                     <StepperPedido pedido={p} />
 
@@ -1932,7 +1939,7 @@ const PortalEmprendedor: React.FC<Props> = ({ usuarioId, nombreUsuario, isDemo =
                   </>)}
 
                   {/* TAB: Mensajes — un chat por caficultor */}
-                  {detallePedidoTab === 'mensajes' && (() => {
+                  {detallePedidoTab === 'mensajes' && features.chatPedido && (() => {
                     const caficultoresUnicos = Array.from(new Map(p.items.map(i => [i.caficultorId, i])).values())
                     return (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -3008,7 +3015,8 @@ const PortalEmprendedor: React.FC<Props> = ({ usuarioId, nombreUsuario, isDemo =
 
   function renderMisCompras() {
     const SUB_TABS: { id: SubTab; label: string }[] = [
-      { id: 'ofertas',  label: '🤝 Ofertas' },
+      // Interruptor cotizaciones: sin la pestaña de ofertas
+      ...(features.cotizaciones ? [{ id: 'ofertas' as const, label: '🤝 Ofertas' }] : []),
       { id: 'pedidos',  label: '📦 Pedidos' },
       { id: 'mensajes', label: 'Mensajes' },
       { id: 'resenias', label: 'Reseñas' },
@@ -3053,8 +3061,8 @@ const PortalEmprendedor: React.FC<Props> = ({ usuarioId, nombreUsuario, isDemo =
             </button>
           ))}
         </div>
-        {subTab === 'ofertas'   && renderOfertasNeg()}
-        {subTab === 'pedidos'   && renderPedidos()}
+        {subTab === 'ofertas'   && features.cotizaciones && renderOfertasNeg()}
+        {(subTab === 'pedidos' || (subTab === 'ofertas' && !features.cotizaciones)) && renderPedidos()}
         {subTab === 'mensajes'  && <MensajesTab pedidos={pedidos} cotizaciones={cotizaciones} setPedidoDetalle={setPedidoDetalle} setDetallePedidoTab={setDetallePedidoTab} setSubTab={setSubTab} setTab={setTab} />}
         {subTab === 'resenias'  && renderResenias()}
         {subTab === 'reclamos'  && renderReclamos()}
@@ -4420,10 +4428,10 @@ const PortalEmprendedor: React.FC<Props> = ({ usuarioId, nombreUsuario, isDemo =
           )}
 
           {tab === 'inicio'      && renderInicio()}
-          {tab === 'favoritos'   && renderFavoritos()}
-          {tab === 'mis_compras' && renderMisCompras()}
+          {tab === 'favoritos'   && features.favoritos && renderFavoritos()}
+          {(tab === 'mis_compras' || tabApagada) && renderMisCompras()}
           {tab === 'perfil'      && renderPerfil()}
-          {tab === 'muestras' && (
+          {tab === 'muestras' && features.muestras && (
             <div>
               {/* GAP-MUE-11: mensajes diferenciados por sub-estado del B2B */}
               {usuario?.rol === 'buyer_b2c' ? (
@@ -4569,7 +4577,7 @@ const PortalEmprendedor: React.FC<Props> = ({ usuarioId, nombreUsuario, isDemo =
               )}
             </div>
           )}
-          {tab === 'wasi' && (
+          {tab === 'wasi' && features.wasi && (
             <div style={{ height: 'calc(100dvh - 180px)', display: 'flex', flexDirection: 'column' }}>
               <WasiChat rol="buyer_b2b" nombreUsuario={nombreLocal} />
             </div>
@@ -4608,7 +4616,7 @@ const PortalEmprendedor: React.FC<Props> = ({ usuarioId, nombreUsuario, isDemo =
       )}
 
       {/* Modal nueva cotización (desde catálogo — producto NEGOTIABLE) */}
-      {modalNuevaCotiz && (
+      {features.cotizaciones && modalNuevaCotiz && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.75)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 999, padding: 16 }}>
           <div style={{ background: 'var(--tw-card)', borderRadius: 16, padding: 24, width: '100%', maxWidth: 420, border: `1px solid var(--tw-border)` }}>
             <h3 style={{ margin: '0 0 4px', fontFamily: 'Cormorant Garamond, serif', fontSize: 20, color: 'var(--tw-text)' }}>Solicitar cotización</h3>

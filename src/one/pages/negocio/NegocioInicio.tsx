@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { navigate } from '@/router'
+import { useFeatures } from '../../features'
 import { NegocioLayout, useNegocioContext } from './_shared/NegocioLayout'
 import PrecioPergaminoWidget from '../../components/PrecioPergaminoWidget'
 import {
@@ -554,6 +555,8 @@ const NegocioInicioAprobado: React.FC = () => {
   const { usuario, pedidos, carritoCount, muestrasCount } = useNegocioContext()
   const nombre = usuario?.nombre?.split(' ')[0] ?? 'bienvenido'
   const razonSocial = usuario?.empresa?.razonSocial ?? ''
+  // Interruptores: muestras y cotizaciones (negociaciones) solo si están encendidos
+  const features = useFeatures()
 
   const pedidosEntregados = pedidos.filter(p => p.logisticaStatus === 'entregado' || p.logisticaStatus === 'resuelto_ok')
   const totalGastadoCents = pedidosEntregados.reduce((s, p) => s + (p.totalCents ?? 0), 0)
@@ -615,8 +618,8 @@ const NegocioInicioAprobado: React.FC = () => {
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 28 }}>
         <KpiCard ico="💰" label="Monto negociado" value={formatCents(totalGastadoCents)} sub="Esta campaña" accent="var(--tw-terra)" href="/negocio/mis-compras" />
         <KpiCard ico="📦" label="Pedidos realizados" value={pedidos.length.toString()} sub="Historial de compras" accent="#7090c0" href="/negocio/mis-compras" />
-        <KpiCard ico="🧪" label="Muestras activas" value={muestrasCount > 0 ? muestrasCount.toString() : '—'} sub={muestrasCount > 0 ? 'En evaluación' : 'Solicitar muestras'} accent="#c9a060" href="/negocio/muestras" />
-        <KpiCard ico="🤝" label="Negociaciones" value={negAbiertas > 0 ? negAbiertas.toString() : '—'} sub={negAbiertas > 0 ? 'abiertas' : 'Sin negociaciones activas'} accent="#8faf8a" href="/negocio/mis-compras" />
+        {features.muestras && <KpiCard ico="🧪" label="Muestras activas" value={muestrasCount > 0 ? muestrasCount.toString() : '—'} sub={muestrasCount > 0 ? 'En evaluación' : 'Solicitar muestras'} accent="#c9a060" href="/negocio/muestras" />}
+        {features.cotizaciones && <KpiCard ico="🤝" label="Negociaciones" value={negAbiertas > 0 ? negAbiertas.toString() : '—'} sub={negAbiertas > 0 ? 'abiertas' : 'Sin negociaciones activas'} accent="#8faf8a" href="/negocio/mis-compras" />}
       </div>
 
       {/* Carrito si tiene items */}
@@ -640,12 +643,14 @@ const NegocioInicioAprobado: React.FC = () => {
         >
           📦 Mis compras
         </button>
+        {features.muestras && (
         <button
           onClick={() => navigate('/negocio/muestras')}
           style={{ padding: '11px 22px', borderRadius: 10, background: 'transparent', border: '1px solid var(--tw-border)', color: 'var(--tw-text-muted)', fontWeight: 600, fontSize: 13, cursor: 'pointer', fontFamily: 'Montserrat, sans-serif' }}
         >
           🧪 Muestras
         </button>
+        )}
       </div>
     </div>
   )

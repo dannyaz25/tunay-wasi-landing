@@ -9,6 +9,19 @@
                 request.auth.token.email == 'tunaywasi@gmail.com');
       }
 
+      // ── Interruptores de funciones (configurations/features) ──
+      // Un booleano por función. Sin documento, sin el campo o con un valor que no es booleano vale
+      // el valor por defecto, igual que en la web (src/one/featuresBase.ts) y en Android.
+      // Por defecto al lanzar: wasi, cotizaciones, muestras, seguroCarga, chatPedido, favoritos y
+      // pagoTarjeta apagados; b2b encendido. Las lecturas del mismo documento se cuentan una sola vez.
+      function featureOn(f, porDefecto) {
+        let ruta = /databases/$(database)/documents/configurations/features;
+        return exists(ruta) ? featureValor(get(ruta).data.get(f, porDefecto), porDefecto) : porDefecto;
+      }
+      function featureValor(v, porDefecto) {
+        return v is bool ? v : porDefecto;
+      }
+
       match /productos/{id} {
         allow read: if true;
         allow update: if request.auth != null
@@ -410,9 +423,14 @@
         }
         // Montos: subtotal = suma de líneas, envío acotado (B2B = 0, flete se cotiza aparte), seguro de config,
         // total = subtotal + envío + seguro.
+        // Interruptor seguroCarga (por defecto apagado): apagado, ningún pedido nuevo lleva seguro.
+        // El seguro esperado se pasa como argumento para calcularlo (y leer el interruptor) una sola vez.
         function totalesCoherentes(esB2b) {
+          return totalesConSeguro(esB2b, seguroEsperado(request.resource.data.subtotalCents,
+                                                        esB2b && featureOn('seguroCarga', false)));
+        }
+        function totalesConSeguro(esB2b, seguro) {
           let d = request.resource.data;
-          let seguro = seguroEsperado(d.subtotalCents, esB2b);
           return d.subtotalCents is int && d.subtotalCents == sumaLineas(d.items.size()) &&
                  d.deliveryCents is int && d.deliveryCents >= 0 &&
                  d.deliveryCents <= (esB2b ? 0 : maxDeliveryCents()) &&
@@ -554,12 +572,17 @@
                           seguroCargaValido() && respetaReclamo());
         allow delete: if esAdminVerificado();
         // ── SEC-11: mensajes — solo las partes del pedido ─────────────────────
+        // Interruptor chatPedido (por defecto apagado): sin él nadie escribe mensajes nuevos, salvo el admin.
         match /mensajes/{mensajeId} {
-          allow read, write: if request.auth != null &&
-                                (get(/databases/$(database)/documents/one_pedidos/$(id)).data.get('negocioId', '') == request.auth.uid ||
-                                 get(/databases/$(database)/documents/one_pedidos/$(id)).data.get('caficultorId', '') == request.auth.uid ||
-                                 request.auth.uid in get(/databases/$(database)/documents/one_pedidos/$(id)).data.get('caficultorIds', []) ||
-                                 esAdminVerificado());
+          function esParteDelPedido() {
+            return request.auth != null &&
+                   (get(/databases/$(database)/documents/one_pedidos/$(id)).data.get('negocioId', '') == request.auth.uid ||
+                    get(/databases/$(database)/documents/one_pedidos/$(id)).data.get('caficultorId', '') == request.auth.uid ||
+                    request.auth.uid in get(/databases/$(database)/documents/one_pedidos/$(id)).data.get('caficultorIds', []) ||
+                    esAdminVerificado());
+          }
+          allow read, update, delete: if esParteDelPedido();
+          allow create: if esParteDelPedido() && (esAdminVerificado() || featureOn('chatPedido', false));
         }
       }
 
@@ -599,8 +622,10 @@
         }
         allow read: if esAdminVerificado() ||
                        (request.auth != null && esParte(pedidoDe(resource.data.pedidoId)));
+        // Interruptor chatPedido (por defecto apagado): sin él solo el admin escribe.
         allow create: if esAdminVerificado() ||
                          (request.auth != null &&
+                          featureOn('chatPedido', false) &&
                           request.resource.data.autorId == request.auth.uid &&
                           request.resource.data.texto is string && request.resource.data.texto.size() <= 2000 &&
                           esParte(pedidoDe(request.resource.data.pedidoId)));
@@ -744,7 +769,9 @@
       match /one_cotizaciones/{cotizacionId} {
         // SEC-26: OFR-01 — el negocioId del documento debe ser el UID del comprador
         // y el comprador debe estar APPROVED. Requiere un get() adicional.
+        // Interruptor cotizaciones (por defecto apagado): sin él no se crean cotizaciones nuevas.
         allow create: if request.auth != null
+                         && featureOn('cotizaciones', false)
                          && request.resource.data.negocioId == request.auth.uid
                          && request.resource.data.get('caficultorId', '') != request.auth.uid   // B2B-09
                          && get(/databases/$(database)/documents/one_usuarios/$(request.auth.uid))
@@ -832,7 +859,9 @@
                         resource.data.get('buyerId', '') == request.auth.uid ||
                         resource.data.caficultorId == request.auth.uid ||
                         esAdminVerificado());
+        // Interruptor muestras (por defecto apagado): sin él no se piden muestras nuevas.
         allow create: if request.auth != null &&
+                         featureOn('muestras', false) &&
                          request.resource.data.empresaId == request.auth.uid &&
                          request.resource.data.get('buyerId', request.auth.uid) == request.auth.uid &&
                          request.resource.data.get('caficultorId', '') != request.auth.uid &&   // B2B-09

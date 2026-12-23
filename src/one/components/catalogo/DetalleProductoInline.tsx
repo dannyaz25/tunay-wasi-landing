@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import type { ProductoONE, FormatoONE } from '../../types'
 import { PROCESO_BADGE, FORMATOS_DETALLE } from './catalogoData'
 import { navigate } from '@/router'
+import { useFeatures } from '../../features'
 
 interface Props {
   producto: ProductoONE
@@ -78,6 +79,8 @@ export const DetalleProductoInline: React.FC<Props> = ({
   const [imgIdx, setImgIdx] = useState(0)
   const [cantidadKgVerde, setCantidadKgVerde] = useState(10)
   const [agregado, setAgregado] = useState(false)
+  // Interruptores: cotizaciones (botón cotizar), favoritos (corazón) y b2b (precios mayoristas y registro de negocio).
+  const features = useFeatures()
 
   const proc = PROCESO_BADGE[(producto.proceso || '').toLowerCase()] ?? {
     bg: 'var(--tw-card)', color: 'var(--tw-text-muted)', border: 'var(--tw-border)', label: producto.proceso,
@@ -405,6 +408,7 @@ export const DetalleProductoInline: React.FC<Props> = ({
                       <span style={{ fontSize: 11, color: 'var(--tw-text-muted)' }}>/kg · precio retail</span>
                     </div>
                   )}
+                  {features.b2b && (<>
                   <div style={{ fontSize: 9, color: 'var(--tw-text-muted)', background: 'rgba(201,110,75,.06)', borderRadius: 6, padding: '6px 9px', border: '1px solid rgba(201,110,75,.15)', marginBottom: 14 }}>
                     🔒 {esNegociable ? 'Precio a negociar · Solo para' : 'Precio mayorista disponible solo para'} <strong style={{ color: 'var(--tw-terra)' }}>negocios verificados</strong>
                   </div>
@@ -419,6 +423,7 @@ export const DetalleProductoInline: React.FC<Props> = ({
                       ¿Ya tienes cuenta? <span style={{ color: 'var(--tw-terra)', fontWeight: 600, cursor: 'pointer' }}>Iniciar sesión</span>
                     </div>
                   </div>
+                  </>)}
                 </div>
               </>
             )}
@@ -451,6 +456,7 @@ export const DetalleProductoInline: React.FC<Props> = ({
                     <div style={{ fontSize: 10, color: 'var(--tw-text-muted)', marginBottom: 14, lineHeight: 1.5 }}>
                       El caficultor definirá el precio final según el volumen, calidad y condiciones del acuerdo.
                     </div>
+                    {features.cotizaciones && (
                     <button
                       onClick={() => onSolicitarCotizacion?.(producto)}
                       style={{ width: '100%', padding: '12px 16px', borderRadius: 10, border: 'none', background: 'var(--tw-terra)', color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontFamily: 'Montserrat, sans-serif' }}
@@ -458,6 +464,7 @@ export const DetalleProductoInline: React.FC<Props> = ({
                       <span>Solicitar cotización</span>
                       <span style={{ fontWeight: 800 }}>→</span>
                     </button>
+                    )}
                   </div>
                 ) : (
                   <>
@@ -560,7 +567,7 @@ export const DetalleProductoInline: React.FC<Props> = ({
 
                 {/* Botón de acción: condicional por rol, tipo y modalidad */}
                 {esNegociable ? (
-                  esB2bAprobado ? (
+                  esB2bAprobado && features.cotizaciones ? (
                     <button
                       onClick={() => onSolicitarCotizacion?.(producto)}
                       style={{ width: '100%', padding: '12px 16px', borderRadius: 10, border: 'none', background: 'var(--tw-terra)', color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontFamily: 'Montserrat, sans-serif' }}
@@ -568,7 +575,7 @@ export const DetalleProductoInline: React.FC<Props> = ({
                       <span>Solicitar cotización</span>
                       <span style={{ fontWeight: 800 }}>→</span>
                     </button>
-                  ) : esB2bPendiente ? (
+                  ) : esB2bPendiente && features.cotizaciones ? (
                     <button disabled style={{ width: '100%', padding: '12px 16px', borderRadius: 10, border: '1px solid var(--tw-border)', background: 'var(--tw-card)', color: 'var(--tw-text-muted)', fontSize: 13, fontWeight: 700, cursor: 'not-allowed', fontFamily: 'Montserrat, sans-serif', opacity: 0.6 }}>
                       Solo para empresas aprobadas
                     </button>
@@ -597,7 +604,7 @@ export const DetalleProductoInline: React.FC<Props> = ({
                         {producto.status === 'activo' && <span style={{ fontWeight: 800 }}>S/ {precioTotal.toFixed(2)}</span>}
                       </button>
                     )}
-                    {onToggleFavorito && (
+                    {onToggleFavorito && features.favoritos && (
                       <button
                         onClick={() => onToggleFavorito(producto.id, !esFavorito)}
                         title={esFavorito ? 'Quitar de favoritos' : 'Guardar en favoritos'}

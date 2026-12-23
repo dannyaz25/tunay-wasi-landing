@@ -127,6 +127,12 @@ async function reservarPedido(db, pedidoRef, uid) {
   })
 }
 
+/** Interruptor de pago con tarjeta: activo solo con `pagoTarjeta === true` en configurations/features. */
+async function pagoTarjetaActivo(db) {
+  const snap = await db.collection('configurations').doc('features').get()
+  return snap.exists && snap.get('pagoTarjeta') === true
+}
+
 // ─── Handler principal ────────────────────────────────────────────────────────
 
 module.exports.procesarPago = async (event) => {
@@ -165,6 +171,16 @@ module.exports.procesarPago = async (event) => {
   const dbNombre = process.env.FIRESTORE_DATABASE || '(default)'
   const db  = dbNombre === '(default)' ? getFirestore(app()) : getFirestore(app(), dbNombre)
   const ref = db.collection('one_pedidos').doc(pedidoRef)
+
+  // Interruptor configurations/features.pagoTarjeta: solo se cobra si está en true (por defecto apagado)
+  try {
+    if (!(await pagoTarjetaActivo(db))) {
+      return respuesta(403, headers, { ok: false, error: 'El pago con tarjeta no está disponible por ahora. Elige pago por transferencia.' })
+    }
+  } catch (err) {
+    console.error('Error leyendo configurations/features:', err.message)
+    return respuesta(500, headers, { ok: false, error: 'No pudimos procesar el pago. Intenta de nuevo.' })
+  }
 
   // 3. Validar y reservar el pedido
   let reserva
