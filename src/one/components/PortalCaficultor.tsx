@@ -34,6 +34,8 @@ import WasiChat from './WasiChat'
 import { useFeatures } from '../features'
 import { type DireccionONE } from './ModalDireccion'
 import NotificacionesCaficultor from './NotificacionesCaficultor'
+import { EnlaceArchivo } from './EnlaceArchivo'
+import { subirArchivoPrivado } from '../archivosPrivados'
 import PrecioPergaminoWidget from './PrecioPergaminoWidget'
 
 
@@ -3583,18 +3585,10 @@ const PortalCaficultor: React.FC<Props> = ({ usuarioId: _usuarioId, caficultorId
           if (evidenciaSubiendo) return
           setEvidenciaSubiendo(true)
           try {
-            const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME
-            const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET
             const esPdf = file.type === 'application/pdf'
-            const resourceType = esPdf ? 'raw' : 'image'
-            const fd = new FormData()
-            fd.append('file', file)
-            fd.append('upload_preset', uploadPreset)
-            fd.append('folder', 'one_evidencias')
-            const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/${resourceType}/upload`, { method: 'POST', body: fd })
-            const data = await res.json()
-            if (!data.secure_url) throw new Error(data.error?.message ?? 'Cloudinary upload failed')
-            const archivoUrl: string = data.secure_url
+            // Storage privado (solo el caficultor y el admin): una evidencia en revisión
+            // no puede tener URL pública (EV-PUB-02). Se guarda la ruta gs://.
+            const archivoUrl = await subirArchivoPrivado(file, 'evidencias', caficultorId)
             const archivoTipo: 'imagen' | 'pdf' = esPdf ? 'pdf' : 'imagen'
             const caficultorNombre = caficultor?.nombre ?? caficultorId
             await crearEvidencia({
@@ -3683,7 +3677,7 @@ const PortalCaficultor: React.FC<Props> = ({ usuarioId: _usuarioId, caficultorId
                             <p style={{ margin: '0 0 2px', fontSize: 12, fontWeight: 600, color: 'var(--tw-text)', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{ev.nivel} — {ev.titulo}</p>
                             <p style={{ margin: 0, fontSize: 10, color: ESTADO_COLOR[ev.estado] ?? 'var(--tw-text-muted)' }}>{ESTADO_LABEL[ev.estado] ?? ev.estado}</p>
                           </div>
-                          <a href={ev.archivoUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: 11, color: 'var(--tw-terra)', textDecoration: 'none', flexShrink: 0 }}>Ver →</a>
+                          <EnlaceArchivo url={ev.archivoUrl} style={{ fontSize: 11, color: 'var(--tw-terra)', textDecoration: 'none', flexShrink: 0 }}>Ver →</EnlaceArchivo>
                         </div>
                       ))}
                     </div>
