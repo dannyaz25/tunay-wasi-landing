@@ -1290,13 +1290,13 @@ const TabReviewer: React.FC<{ onToast: (t: string, tipo?: 'ok'|'error'|'info') =
 
               {/* Archivo preview */}
               {ev.archivoTipo === 'imagen' ? (
-                <a href={ev.archivoUrl} target="_blank" rel="noopener noreferrer" style={{ display: 'block', marginBottom: 10 }}>
-                  <img src={ev.archivoUrl} alt={ev.titulo} style={{ width: '100%', maxHeight: 160, objectFit: 'cover', borderRadius: 8, border: '1px solid var(--tw-border)' }} />
-                </a>
+                <EnlaceArchivo url={ev.archivoUrl} style={{ display: 'block', marginBottom: 10 }}>
+                  <ImagenArchivo url={ev.archivoUrl} alt={ev.titulo} style={{ width: '100%', maxHeight: 160, objectFit: 'cover', borderRadius: 8, border: '1px solid var(--tw-border)' }} />
+                </EnlaceArchivo>
               ) : (
-                <a href={ev.archivoUrl} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 8, background: 'rgba(255,255,255,.04)', border: '1px solid var(--tw-border)', fontSize: 11, color: 'var(--tw-terra)', textDecoration: 'none', marginBottom: 10 }}>
+                <EnlaceArchivo url={ev.archivoUrl} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 8, background: 'rgba(255,255,255,.04)', border: '1px solid var(--tw-border)', fontSize: 11, color: 'var(--tw-terra)', textDecoration: 'none', marginBottom: 10 }}>
                   📄 Ver PDF
-                </a>
+                </EnlaceArchivo>
               )}
 
               {/* AI suggest */}
